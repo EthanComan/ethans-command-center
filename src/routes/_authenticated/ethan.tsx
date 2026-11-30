@@ -1,3 +1,4 @@
+import { HistoryError } from "@/components/history-error";
 import { createFileRoute } from "@tanstack/react-router";
 import { useChat } from "@ai-sdk/react";
 import { type UIMessage } from "ai";
@@ -212,6 +213,7 @@ function EthanChat() {
 
       <div className="border-t border-border px-6 py-4">
         <div className="mx-auto w-full max-w-3xl">
+          {history.isError && <HistoryError onRetry={() => void history.refetch()} />}
           <PromptInput
             onSubmit={(_, e) => {
               e.preventDefault();

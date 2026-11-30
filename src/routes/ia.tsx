@@ -1,3 +1,4 @@
+import { HistoryError } from "@/components/history-error";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import { supabase } from "@/integrations/supabase/client";
 import { useChat } from "@ai-sdk/react";
@@ -248,6 +249,7 @@ function BuilderChat() {
 
       <div className="border-t border-border px-6 py-4">
         <div className="mx-auto w-full max-w-4xl">
+          {history.isError && <HistoryError onRetry={() => void history.refetch()} />}
           <PromptInput
             onSubmit={(_, e) => {
               e.preventDefault();
