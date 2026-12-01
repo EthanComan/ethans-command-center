@@ -1,6 +1,6 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { isExpiredPushStatus, shouldCompletePush } from "./push-delivery-policy";
+import { isExpiredPushStatus, shouldCompletePush } from "./push-delivery-policy.ts";
 
 describe("reminder delivery", () => {
   it("keeps a reminder pending if no device accepted it", () => {

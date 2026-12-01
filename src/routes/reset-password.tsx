@@ -41,9 +41,14 @@ function ResetPasswordPage() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { error } = await supabase.auth.updateUser({ password });
-    setBusy(false);
-    if (error) return setError(authErrorMessage(error.message));
+    try {
+      const { error } = await supabase.auth.updateUser({ password });
+      if (error) return setError(authErrorMessage(error.message));
+    } catch (err) {
+      return setError(authErrorMessage(err instanceof Error ? err.message : String(err)));
+    } finally {
+      setBusy(false);
+    }
     toast.success("Mot de passe enregistré.");
     navigate({ to: "/ethan" });
   }

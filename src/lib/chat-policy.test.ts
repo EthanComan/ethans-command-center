@@ -1,7 +1,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { chatErrorMessage } from "./chat-policy";
-import { authenticateChat } from "./chat-auth.server";
+import { chatErrorMessage } from "./chat-policy.ts";
+import { authenticateChat } from "./chat-auth.server.ts";
 
 describe("chat safety", () => {
   it("rejects a request without a session", async () => {
