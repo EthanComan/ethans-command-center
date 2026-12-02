@@ -73,6 +73,12 @@ function AuthPage() {
         options: { emailRedirectTo: window.location.origin },
       });
       if (error) throw error;
+      if (data.user && (data.user.identities?.length ?? 0) === 0) {
+        // Email déjà inscrit : le serveur ne renvoie aucune erreur, on le dit clairement.
+        setMode("signin");
+        setError("Un compte existe déjà avec cet email : connecte-toi, ou utilise « Mot de passe oublié ? ».");
+        return;
+      }
       if (!data.session) toast.success("Vérifie ta boîte mail pour confirmer ton compte.");
     } catch (err) {
       setError(authErrorMessage(err instanceof Error ? err.message : String(err)));
