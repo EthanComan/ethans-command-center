@@ -95,10 +95,16 @@ function AuthPage() {
       );
       return;
     }
-    const { lovable } = await import("@/integrations/lovable");
-    const result = await lovable.auth.signInWithOAuth("google", {
-      redirect_uri: window.location.origin + "/auth",
-    });
+    let result;
+    try {
+      const { lovable } = await import("@/integrations/lovable");
+      result = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: window.location.origin + "/auth",
+      });
+    } catch (err) {
+      setError(authErrorMessage(err instanceof Error ? err.message : String(err)));
+      return;
+    }
     if (result.error) {
       setError("Connexion Google impossible. Réessaie ou utilise ton email.");
       return;
