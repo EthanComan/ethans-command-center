@@ -14,6 +14,62 @@ export type Database = {
   }
   public: {
     Tables: {
+      ethan_action_plan_preferences: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          send_time: string
+          timezone: string
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          send_time?: string
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          send_time?: string
+          timezone?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      ethan_action_plans: {
+        Row: {
+          content: string
+          daily_actions: NonNullable<Json>
+          generated_at: string
+          id: string
+          plan_on: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          content: string
+          daily_actions?: NonNullable<Json>
+          generated_at?: string
+          id?: string
+          plan_on: string
+          user_id?: string
+        }
+        Update: {
+          content?: string
+          daily_actions?: NonNullable<Json>
+          generated_at?: string
+          id?: string
+          plan_on?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       ethan_activities: {
         Row: {
           contact_id: string | null
@@ -803,6 +859,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ethan_trigger_action_plan_worker: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       ethan_verify_cron_token: { Args: { _token: string }; Returns: boolean }
     }
     Enums: {

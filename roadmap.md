@@ -1,5 +1,8 @@
 # Roadmap
 
+- [ ] Plan d'action réel : téléchargement court/moyen/long terme, calendrier quotidien et envoi automatique à 06 h 30 (Europe/Paris) ; canal email en attente du choix de réception et d'un service email.
+- [ ] Maintenir le Directeur commercial et le Builder sur Gemini direct, sans crédits IA Lovable ; disponibilité et coûts Google restent soumis au compte Google.
+
 - [ ] Corriger la connexion Google signalée par Ethan et la vérifier sur le site réellement utilisé hors éditeur.
 
 - [x] Valider les deux conversations avec Gemini direct, enregistrement et rechargement sous le compte utilisateur.

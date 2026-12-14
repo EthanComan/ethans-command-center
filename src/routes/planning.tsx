@@ -1,23 +1,28 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { CalendarDays, Lock, MapPin, Zap } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
+import { BellRing, CalendarDays, CheckCircle2, Download, FileText, LoaderCircle } from "lucide-react";
+import { toast } from "sonner";
+import { useAuthed } from "@/hooks/use-ethan-data";
 import {
-  readToday,
-  readTodayBase,
-  readWeek,
-  currentBlock,
-  nextBlock,
-  BLOCK_KIND_META,
-  type PlanningBlock,
-} from "@/modules/planning/data";
+  generateActionPlan,
+  getActionPlanAutomation,
+  setActionPlanAutomation,
+} from "@/lib/action-plan.functions";
+import {
+  actionPlanToCalendar,
+  actionPlanToMarkdown,
+  type ActionPlan,
+} from "@/lib/action-plan";
+import { enableRemotePush } from "@/modules/notifications/push";
 
 export const Route = createFileRoute("/planning")({
   head: () => ({
     meta: [
-      { title: "Planning — ETHAN" },
-      { name: "description", content: "Agenda du jour et de la semaine : rendez-vous, appels, deep work, sport et tâches, en une timeline lisible." },
-      { property: "og:title", content: "Planning — ETHAN" },
-      { property: "og:description", content: "Organiser la journée : blocs, priorités et rendez-vous, sans bruit." },
+      { title: "Plan d’action quotidien — ETHAN" },
+      { name: "description", content: "Un plan d’action court, moyen et long terme, transformé en tâches quotidiennes téléchargeables et envoyées automatiquement." },
+      { property: "og:title", content: "Plan d’action quotidien — ETHAN" },
+      { property: "og:description", content: "Tes objectifs de vie et ta mission traduits en actions à faire, sans dossiers ni données inventées." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -25,131 +30,196 @@ export const Route = createFileRoute("/planning")({
   component: PlanningPage,
 });
 
-const minutes = (b: PlanningBlock) => {
-  const [sh, sm] = b.start.split(":").map(Number);
-  const [eh, em] = b.end.split(":").map(Number);
-  return eh * 60 + em - sh * 60 - sm;
-};
+function todayLocal(): string {
+  const parts = new Intl.DateTimeFormat("fr-CA", { year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+  const read = (type: string) => parts.find((part) => part.type === type)?.value ?? "";
+  return `${read("year")}-${read("month")}-${read("day")}`;
+}
+
+function saveFile(content: string, type: string, filename: string) {
+  const url = URL.createObjectURL(new Blob([content], { type }));
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = filename;
+  anchor.click();
+  URL.revokeObjectURL(url);
+}
 
 function PlanningPage() {
-  const [day, setDay] = useState(readTodayBase());
-  const week = readWeek();
-  const [now, setNow] = useState<PlanningBlock | undefined>(undefined);
-  const [next, setNext] = useState<PlanningBlock | undefined>(undefined);
-  const [label, setLabel] = useState("");
+  const authed = useAuthed();
+  const generate = useServerFn(generateActionPlan);
+  const readAutomation = useServerFn(getActionPlanAutomation);
+  const saveAutomation = useServerFn(setActionPlanAutomation);
+  const [plan, setPlan] = useState<ActionPlan | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [enabled, setEnabled] = useState(false);
+  const [sendTime, setSendTime] = useState("06:30");
+  const [message, setMessage] = useState("");
 
   useEffect(() => {
-    setDay(readToday());
-    setNow(currentBlock());
-    setNext(nextBlock());
-    setLabel(new Date().toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" }));
-  }, []);
+    if (authed !== true) return;
+    void readAutomation()
+      .then((settings) => {
+        setEnabled(settings.enabled);
+        setSendTime(settings.send_time);
+      })
+      .catch(() => setMessage("Impossible de lire les réglages automatiques."));
+  }, [authed, readAutomation]);
 
-  const totalHours = Math.round((day.blocks.reduce((n, b) => n + minutes(b), 0) / 60) * 10) / 10;
+  const build = async () => {
+    setBusy(true);
+    setMessage("");
+    try {
+      const result = await generate({ data: { planOn: todayLocal() } });
+      setPlan(result);
+    } catch {
+      setMessage("Impossible de construire le plan. Vérifie ta connexion puis réessaie.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const changeAutomation = async (nextEnabled: boolean) => {
+    setBusy(true);
+    setMessage("");
+    try {
+      if (nextEnabled) {
+        const remote = await enableRemotePush();
+        if (!remote.ok) {
+          setMessage("Autorise d’abord les notifications sur cet appareil depuis la page Notifications.");
+          return;
+        }
+      }
+      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris";
+      await saveAutomation({ data: { enabled: nextEnabled, sendTime, timezone } });
+      setEnabled(nextEnabled);
+      setMessage(nextEnabled
+        ? `Plan automatique activé à ${sendTime}. La réception dépend de l’appareil autorisé et du service de notifications.`
+        : "Envoi automatique désactivé.");
+    } catch {
+      setMessage("Impossible de modifier l’envoi automatique.");
+    } finally {
+      setBusy(false);
+    }
+  };
 
   return (
-    <div className="mx-auto max-w-5xl px-6 py-10">
+    <div className="mx-auto w-full max-w-5xl px-5 py-8 sm:px-6 sm:py-10">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <div className="flex items-center gap-2 text-[10px] uppercase tracking-[0.24em] text-gold">
-            <CalendarDays className="h-3.5 w-3.5" /> Planning
+            <CalendarDays className="h-3.5 w-3.5" /> Plan d’action
           </div>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">{label || "Aujourd'hui"}</h1>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight">Ta mission, traduite en actions.</h1>
+          <p className="mt-3 max-w-2xl text-sm leading-relaxed text-muted-foreground">
+            Court, moyen et long terme. Ici, uniquement les tâches à faire : aucun dossier commercial, aucun rendez-vous inventé.
+          </p>
         </div>
-        <div className="text-right text-[11px] uppercase tracking-[0.18em] text-muted-foreground">
-          {day.blocks.length} blocs · {totalHours} h planifiées
-        </div>
+        <button
+          onClick={build}
+          disabled={busy || authed !== true}
+          className="inline-flex items-center gap-2 rounded-md bg-gold px-4 py-2 text-sm font-semibold transition-opacity hover:opacity-90 disabled:opacity-40"
+        >
+          {busy ? <LoaderCircle className="h-4 w-4 animate-spin" /> : <CheckCircle2 className="h-4 w-4" />}
+          {plan ? "Actualiser mon plan" : "Construire mon plan"}
+        </button>
       </header>
 
-      <section className="mt-8 grid gap-3 sm:grid-cols-2">
-        <div className="rounded-2xl border border-gold/40 bg-gradient-to-b from-gold/[0.10] to-transparent p-5">
-          <p className="text-[10px] uppercase tracking-[0.24em] text-gold">Maintenant</p>
-          {now ? (
-            <>
-              <p className="mt-2 text-[15px] font-medium">{now.title}</p>
-              <p className="mt-1 text-xs tabular-nums text-muted-foreground">{now.start} → {now.end}</p>
-              <Link to="/execution" className="mt-3 inline-flex items-center gap-1.5 text-xs text-gold hover:underline">
-                <Zap className="h-3.5 w-3.5" /> Mode exécution
-              </Link>
-            </>
-          ) : (
-            <p className="mt-2 text-sm text-muted-foreground">Aucun bloc en cours.</p>
-          )}
+      {authed === false && (
+        <p className="mt-6 rounded-xl border border-border bg-elevated p-4 text-sm text-muted-foreground">
+          Connecte-toi pour utiliser tes vraies données. <Link to="/auth" className="text-gold">Se connecter</Link>
+        </p>
+      )}
+
+      <section className="mt-8 rounded-2xl border border-border bg-elevated p-5 sm:p-6">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div>
+            <h2 className="flex items-center gap-2 text-sm font-semibold"><BellRing className="h-4 w-4 text-gold" /> Recevoir le plan sans ouvrir ETHAN</h2>
+            <p className="mt-2 max-w-2xl text-[13px] leading-relaxed text-muted-foreground">
+              Une notification quotidienne reprend les premières actions. Elle nécessite un appareil autorisé et une connexion au service de notifications ; aucune réception ne peut être garantie en permanence.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <select
+              aria-label="Heure d’envoi du plan"
+              value={sendTime}
+              disabled={busy || enabled}
+              onChange={(event) => setSendTime(event.target.value)}
+              className="h-9 rounded-md border border-border bg-background px-3 text-sm"
+            >
+              <option value="06:30">06 h 30</option>
+              <option value="07:30">07 h 30</option>
+              <option value="08:30">08 h 30</option>
+            </select>
+            <button
+              onClick={() => changeAutomation(!enabled)}
+              disabled={busy || authed !== true}
+              className="rounded-md border border-border px-4 py-2 text-xs text-muted-foreground transition-colors hover:border-gold/40 hover:text-gold disabled:opacity-40"
+            >
+              {enabled ? "Désactiver" : "Activer"}
+            </button>
+          </div>
         </div>
-        <div className="rounded-2xl border border-border bg-elevated p-5">
-          <p className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">Prochain</p>
-          {next ? (
-            <>
-              <p className="mt-2 text-[15px] font-medium">{next.title}</p>
-              <p className="mt-1 text-xs tabular-nums text-muted-foreground">{next.start} → {next.end}</p>
-            </>
-          ) : (
-            <p className="mt-2 text-sm text-muted-foreground">Fin de journée.</p>
-          )}
-        </div>
+        <p className="mt-3 text-xs text-muted-foreground">État : {enabled ? `automatique à ${sendTime}` : "manuel"} · Génération sans appel IA.</p>
+        {!enabled && <Link to="/notifications" className="mt-3 inline-block text-xs text-gold hover:underline">Gérer les appareils autorisés</Link>}
       </section>
 
-      <section className="mt-8">
-        <h2 className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">Journée</h2>
-        <ol className="mt-4 space-y-1.5">
-          {day.blocks.map((b) => (
-            <BlockRow key={b.id} block={b} isNow={now?.id === b.id} />
-          ))}
-        </ol>
-      </section>
+      {message && <p className="mt-4 rounded-xl border border-border bg-background/40 p-3 text-sm text-muted-foreground">{message}</p>}
 
-      <section className="mt-10">
-        <h2 className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">Semaine</h2>
-        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
-          {week.days.map((d) => {
-            const isToday = d.date === day.date;
-            return (
-              <div
-                key={d.date}
-                className={`rounded-xl border p-3 ${isToday ? "border-gold/50 bg-gold/[0.06]" : "border-border bg-elevated"}`}
-              >
-                <p className="text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{d.date.slice(8)}/{d.date.slice(5, 7)}</p>
-                <p className={`mt-2 text-lg font-semibold tabular-nums ${isToday ? "text-gold" : "text-foreground"}`}>{d.blocks.length}</p>
-                <p className="text-[10px] text-muted-foreground">blocs</p>
-              </div>
-            );
-          })}
-        </div>
-      </section>
+      {!plan ? (
+        <section className="mt-8 rounded-2xl border border-dashed border-border p-8 text-center">
+          <FileText className="mx-auto h-6 w-6 text-muted-foreground" />
+          <p className="mt-3 text-sm text-muted-foreground">Construis le plan pour lire les actions et télécharger les fichiers.</p>
+        </section>
+      ) : (
+        <>
+          <section className="mt-8 flex flex-wrap gap-3">
+            <button
+              onClick={() => {
+                saveFile(actionPlanToMarkdown(plan), "text/markdown;charset=utf-8", `ethan-plan-action-${plan.generatedOn}.md`);
+                toast.success("Plan complet téléchargé");
+              }}
+              className="inline-flex items-center gap-2 rounded-md bg-gold px-4 py-2 text-sm font-semibold"
+            >
+              <Download className="h-4 w-4" /> Plan complet (.md)
+            </button>
+            <button
+              onClick={() => {
+                saveFile(actionPlanToCalendar(plan), "text/calendar;charset=utf-8", `ethan-actions-${plan.generatedOn}.ics`);
+                toast.success("Calendrier de 30 jours téléchargé");
+              }}
+              className="inline-flex items-center gap-2 rounded-md border border-border px-4 py-2 text-sm text-muted-foreground hover:border-gold/40 hover:text-gold"
+            >
+              <CalendarDays className="h-4 w-4" /> Calendrier 30 jours (.ics)
+            </button>
+          </section>
+
+          <p className="mt-5 rounded-xl border border-border bg-background/40 p-3 text-xs leading-relaxed text-muted-foreground">{plan.sourceNotice}</p>
+
+          <section className="mt-8">
+            <h2 className="text-[10px] uppercase tracking-[0.24em] text-muted-foreground">Aujourd’hui · {plan.generatedOn}</h2>
+            <ol className="mt-4 space-y-2">
+              {plan.today.map((task) => (
+                <li key={task.id} className="rounded-xl border border-border bg-elevated p-4">
+                  <div className="flex items-start gap-4">
+                    <span className="w-12 shrink-0 text-sm tabular-nums text-gold">{task.time}</span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-medium">{task.title}</h3>
+                        <span className="rounded border border-border px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-muted-foreground">
+                          {task.source === "saisie" ? "Saisie réelle" : "Proposition"}
+                        </span>
+                      </div>
+                      <p className="mt-2 text-[13px] leading-relaxed text-muted-foreground">{task.detail}</p>
+                      <p className="mt-2 text-[11px] text-muted-foreground">{task.durationMinutes} min · {task.objective}</p>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </>
+      )}
     </div>
-  );
-}
-
-function BlockRow({ block, isNow }: { block: PlanningBlock; isNow: boolean }) {
-  const meta = BLOCK_KIND_META[block.kind];
-  return (
-    <li
-      className={`flex items-center gap-4 rounded-xl border px-4 py-3 transition-colors ${
-        isNow ? "border-gold/60 bg-gold/[0.06]" : "border-border bg-elevated hover:border-gold/30"
-      }`}
-    >
-      <div className="flex w-14 shrink-0 flex-col text-xs tabular-nums leading-tight text-muted-foreground">
-        <span className="text-foreground/90">{block.start}</span>
-        <span>{block.end}</span>
-      </div>
-      <span className={`hidden h-8 w-1 shrink-0 rounded-full sm:block ${isNow ? "bg-gold" : "bg-border"}`} />
-      <div className="min-w-0 flex-1">
-        <div className="flex items-center gap-2">
-          <p className="truncate text-sm font-medium">{block.title}</p>
-          {block.locked && <Lock className="h-3 w-3 shrink-0 text-muted-foreground" aria-label="Verrouillé" />}
-        </div>
-        {block.location && (
-          <p className="mt-0.5 inline-flex items-center gap-1 text-[11px] text-muted-foreground">
-            <MapPin className="h-3 w-3" /> {block.location}
-          </p>
-        )}
-      </div>
-      <span className={`shrink-0 rounded border px-1.5 py-0.5 text-[10px] uppercase tracking-[0.16em] ${meta.tone}`}>
-        {meta.label}
-      </span>
-      <span className="hidden w-12 shrink-0 text-right text-[11px] tabular-nums text-muted-foreground sm:block">
-        {minutes(block)}′
-      </span>
-    </li>
   );
 }

@@ -45,6 +45,7 @@ import { Route as AuthenticatedEthanRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedIdentiteRouteImport } from './routes/_authenticated/identite'
 import { Route as AuthenticatedSuiviRouteImport } from './routes/_authenticated/suivi'
 import { Route as ApiChatRouteImport } from './routes/api/chat'
+import { Route as ApiPublicCronActionPlanRouteImport } from './routes/api/public/cron/action-plan'
 import { Route as ApiPublicCronPushRouteImport } from './routes/api/public/cron/push'
 
 const IndexRoute = IndexRouteImport.update({
@@ -226,6 +227,11 @@ const ApiChatRoute = ApiChatRouteImport.update({
   path: '/api/chat',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicCronActionPlanRoute = ApiPublicCronActionPlanRouteImport.update({
+  id: '/api/public/cron/action-plan',
+  path: '/api/public/cron/action-plan',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicCronPushRoute = ApiPublicCronPushRouteImport.update({
   id: '/api/public/cron/push',
   path: '/api/public/cron/push',
@@ -268,6 +274,7 @@ export interface FileRoutesByFullPath {
   '/identite': typeof AuthenticatedIdentiteRoute
   '/suivi': typeof AuthenticatedSuiviRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/public/cron/action-plan': typeof ApiPublicCronActionPlanRoute
   '/api/public/cron/push': typeof ApiPublicCronPushRoute
 }
 export interface FileRoutesByTo {
@@ -306,6 +313,7 @@ export interface FileRoutesByTo {
   '/identite': typeof AuthenticatedIdentiteRoute
   '/suivi': typeof AuthenticatedSuiviRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/public/cron/action-plan': typeof ApiPublicCronActionPlanRoute
   '/api/public/cron/push': typeof ApiPublicCronPushRoute
 }
 export interface FileRoutesById {
@@ -346,6 +354,7 @@ export interface FileRoutesById {
   '/_authenticated/identite': typeof AuthenticatedIdentiteRoute
   '/_authenticated/suivi': typeof AuthenticatedSuiviRoute
   '/api/chat': typeof ApiChatRoute
+  '/api/public/cron/action-plan': typeof ApiPublicCronActionPlanRoute
   '/api/public/cron/push': typeof ApiPublicCronPushRoute
 }
 export interface FileRouteTypes {
@@ -386,6 +395,7 @@ export interface FileRouteTypes {
     | '/identite'
     | '/suivi'
     | '/api/chat'
+    | '/api/public/cron/action-plan'
     | '/api/public/cron/push'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -424,6 +434,7 @@ export interface FileRouteTypes {
     | '/identite'
     | '/suivi'
     | '/api/chat'
+    | '/api/public/cron/action-plan'
     | '/api/public/cron/push'
   id:
     | '__root__'
@@ -463,6 +474,7 @@ export interface FileRouteTypes {
     | '/_authenticated/identite'
     | '/_authenticated/suivi'
     | '/api/chat'
+    | '/api/public/cron/action-plan'
     | '/api/public/cron/push'
   fileRoutesById: FileRoutesById
 }
@@ -500,6 +512,7 @@ export interface RootRouteChildren {
   SportRoute: typeof SportRoute
   VisionRoute: typeof VisionRoute
   ApiChatRoute: typeof ApiChatRoute
+  ApiPublicCronActionPlanRoute: typeof ApiPublicCronActionPlanRoute
   ApiPublicCronPushRoute: typeof ApiPublicCronPushRoute
 }
 
@@ -757,6 +770,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiChatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/cron/action-plan': {
+      id: '/api/public/cron/action-plan'
+      path: '/api/public/cron/action-plan'
+      fullPath: '/api/public/cron/action-plan'
+      preLoaderRoute: typeof ApiPublicCronActionPlanRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/cron/push': {
       id: '/api/public/cron/push'
       path: '/api/public/cron/push'
@@ -816,6 +836,7 @@ const rootRouteChildren: RootRouteChildren = {
   SportRoute: SportRoute,
   VisionRoute: VisionRoute,
   ApiChatRoute: ApiChatRoute,
+  ApiPublicCronActionPlanRoute: ApiPublicCronActionPlanRoute,
   ApiPublicCronPushRoute: ApiPublicCronPushRoute,
 }
 export const routeTree = rootRouteImport
