@@ -29,6 +29,13 @@
       "when": 1797235837497,
       "tag": "0003_schedule_action_plan_worker",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797323880411,
+      "tag": "0004_add_action_plan_email_to",
+      "breakpoints": true
     }
   ]
 }

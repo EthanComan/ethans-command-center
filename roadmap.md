@@ -1,7 +1,7 @@
 # Roadmap
 
 - [x] Plan d'action : téléchargements document complet et calendrier 30 jours validés dans le navigateur ; trois horizons visibles ; 14 tests passent.
-- [ ] Réception du plan à 06 h 30 par notification : attend un appareil autorisé et une publication ; copie email : attend le choix d'un service indépendant et ses accès.
+- [ ] Réception du plan à 06 h 30 par notification : attend un appareil autorisé et une publication. Copie email : champ d'adresse enregistré et testé ; attend la clé Resend côté serveur.
 - [ ] Maintenir le Directeur commercial et le Builder sur Gemini direct, sans crédits IA Lovable ; disponibilité et coûts Google restent soumis au compte Google.
 
 - [ ] Corriger la connexion Google signalée par Ethan et la vérifier sur le site réellement utilisé hors éditeur.

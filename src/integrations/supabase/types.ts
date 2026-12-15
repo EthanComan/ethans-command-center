@@ -17,6 +17,7 @@ export type Database = {
       ethan_action_plan_preferences: {
         Row: {
           created_at: string
+          email_to: string | null
           enabled: boolean
           send_time: string
           timezone: string
@@ -26,6 +27,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           created_at?: string
+          email_to?: string | null
           enabled?: boolean
           send_time?: string
           timezone?: string
@@ -34,6 +36,7 @@ export type Database = {
         }
         Update: {
           created_at?: string
+          email_to?: string | null
           enabled?: boolean
           send_time?: string
           timezone?: string
