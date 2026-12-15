@@ -36,13 +36,24 @@ function todayLocal(): string {
   return `${read("year")}-${read("month")}-${read("day")}`;
 }
 
-function saveFile(content: string, type: string, filename: string) {
-  const url = URL.createObjectURL(new Blob([content], { type }));
+async function saveFile(content: string, type: string, filename: string) {
+  const file = new File([content], filename, { type });
+  if (matchMedia("(pointer: coarse)").matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file], title: filename });
+      return;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === "AbortError") return;
+    }
+  }
+  const url = URL.createObjectURL(file);
   const anchor = document.createElement("a");
   anchor.href = url;
   anchor.download = filename;
+  document.body.appendChild(anchor);
   anchor.click();
-  URL.revokeObjectURL(url);
+  anchor.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30_000);
 }
 
 function PlanningPage() {
@@ -161,6 +172,7 @@ function PlanningPage() {
           </div>
         </div>
         <p className="mt-3 text-xs text-muted-foreground">État : {enabled ? `automatique à ${sendTime}` : "manuel"} · Génération sans appel IA.</p>
+        <p className="mt-2 text-xs text-muted-foreground">Copie complète par email : non activée, en attente du service d’envoi indépendant.</p>
         {!enabled && <Link to="/notifications" className="mt-3 inline-block text-xs text-gold hover:underline">Gérer les appareils autorisés</Link>}
       </section>
 
@@ -176,8 +188,7 @@ function PlanningPage() {
           <section className="mt-8 flex flex-wrap gap-3">
             <button
               onClick={() => {
-                saveFile(actionPlanToMarkdown(plan), "text/markdown;charset=utf-8", `ethan-plan-action-${plan.generatedOn}.md`);
-                toast.success("Plan complet téléchargé");
+                void saveFile(actionPlanToMarkdown(plan), "text/markdown;charset=utf-8", `ethan-plan-action-${plan.generatedOn}.md`).catch(() => toast.error("Impossible de préparer le document."));
               }}
               className="inline-flex items-center gap-2 rounded-md bg-gold px-4 py-2 text-sm font-semibold"
             >
@@ -185,8 +196,7 @@ function PlanningPage() {
             </button>
             <button
               onClick={() => {
-                saveFile(actionPlanToCalendar(plan), "text/calendar;charset=utf-8", `ethan-actions-${plan.generatedOn}.ics`);
-                toast.success("Calendrier de 30 jours téléchargé");
+                void saveFile(actionPlanToCalendar(plan), "text/calendar;charset=utf-8", `ethan-actions-${plan.generatedOn}.ics`).catch(() => toast.error("Impossible de préparer le calendrier."));
               }}
               className="inline-flex items-center gap-2 rounded-md border border-border px-4 py-2 text-sm text-muted-foreground hover:border-gold/40 hover:text-gold"
             >
@@ -217,6 +227,18 @@ function PlanningPage() {
                 </li>
               ))}
             </ol>
+          </section>
+          <section className="mt-8 space-y-4" aria-label="Plan à court, moyen et long terme">
+            {plan.phases.map((phase) => (
+              <article key={phase.id} className="rounded-xl border border-border bg-elevated p-5">
+                <h2 className="text-sm font-semibold">{phase.title}</h2>
+                <p className="mt-2 text-xs text-gold">{phase.period}</p>
+                <p className="mt-2 text-sm text-muted-foreground">Résultat visé : {phase.outcome}</p>
+                <ul className="mt-4 space-y-3 text-sm text-muted-foreground">
+                  {phase.actions.map((action) => <li key={action}>{action}</li>)}
+                </ul>
+              </article>
+            ))}
           </section>
         </>
       )}

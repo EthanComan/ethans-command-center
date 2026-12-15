@@ -1,6 +1,7 @@
 # Roadmap
 
-- [ ] Plan d'action réel : téléchargement court/moyen/long terme, calendrier quotidien et envoi automatique à 06 h 30 (Europe/Paris) ; canal email en attente du choix de réception et d'un service email.
+- [x] Plan d'action : téléchargements document complet et calendrier 30 jours validés dans le navigateur ; trois horizons visibles ; 14 tests passent.
+- [ ] Réception du plan à 06 h 30 par notification : attend un appareil autorisé et une publication ; copie email : attend le choix d'un service indépendant et ses accès.
 - [ ] Maintenir le Directeur commercial et le Builder sur Gemini direct, sans crédits IA Lovable ; disponibilité et coûts Google restent soumis au compte Google.
 
 - [ ] Corriger la connexion Google signalée par Ethan et la vérifier sur le site réellement utilisé hors éditeur.

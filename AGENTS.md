@@ -11,3 +11,4 @@
 
 - Chat requests must carry a verified user bearer token; privileged Builder writes additionally require the server-configured owner UUID to prevent other accounts modifying the repository.
 - Use the native Google SDK for direct Gemini tool calls and a shared authenticated transport for both chats; this preserves tool signatures and keeps provider keys server-only.
+- Planning exports use a synchronous browser download or mobile file sharing, with delayed object URL cleanup, to preserve user activation and avoid Safari download failures.
