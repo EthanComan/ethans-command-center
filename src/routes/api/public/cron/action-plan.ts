@@ -19,7 +19,7 @@ async function run(request: Request): Promise<Response> {
   const due = (preferences ?? []).filter((preference) =>
     isActionPlanDue(now, preference.send_time, preference.timezone),
   );
-  if (due.length === 0) return Response.json({ due: 0, scheduled: 0, emailed: 0, withoutChannel: 0 });
+  if (due.length === 0) return Response.json({ due: 0, scheduled: 0, emailed: 0 });
 
   const userIds = due.map((preference) => preference.user_id);
   const { data: subscriptions, error: subscriptionError } = await supabaseAdmin
@@ -30,28 +30,19 @@ async function run(request: Request): Promise<Response> {
   if (subscriptionError) return Response.json({ error: "Appareils indisponibles." }, { status: 503 });
   const usersWithDevices = new Set((subscriptions ?? []).map((subscription) => subscription.user_id));
 
-  const { generateAndStoreActionPlan } = await import("@/lib/action-plan.server");
-  const { markdownToHtml, shouldSendActionPlanEmail } = await import("@/lib/email");
-  const { sendEmail } = await import("@/lib/email.server");
+  const { generateAndStoreActionPlan, sendActionPlanEmail } = await import("@/lib/action-plan.server");
 
   let scheduled = 0;
   let emailed = 0;
-  let withoutChannel = 0;
   const failures: string[] = [];
 
   for (const preference of due.slice(0, 25)) {
-    const hasDevice = usersWithDevices.has(preference.user_id);
-    const hasEmail = shouldSendActionPlanEmail(preference);
-    if (!hasDevice && !hasEmail) {
-      withoutChannel += 1;
-      continue;
-    }
-
     try {
       const planOn = localClock(now, preference.timezone).date;
       const plan = await generateAndStoreActionPlan(supabaseAdmin, preference.user_id, planOn);
+      const markdown = actionPlanToMarkdown(plan);
 
-      if (hasDevice) {
+      if (usersWithDevices.has(preference.user_id)) {
         const firstActions = plan.today.slice(0, 3).map((task) => `${task.time} — ${task.title}`);
         const { error: pushError } = await supabaseAdmin.from("ethan_scheduled_push").upsert(
           {
@@ -70,30 +61,15 @@ async function run(request: Request): Promise<Response> {
         scheduled += 1;
       }
 
-      if (hasEmail) {
-        const markdown = actionPlanToMarkdown(plan);
-        const result = await sendEmail({
-          to: preference.email_to?.trim() ?? "",
-          subject: `ETHAN — Ton plan d’action du ${planOn}`,
-          text: markdown,
-          html: markdownToHtml(markdown),
-        });
-        if (result.ok) emailed += 1;
-        else failures.push(`email:${preference.user_id}:${result.reason}`);
-      }
+      const delivery = await sendActionPlanEmail({ markdown, planOn, to: preference.email_to });
+      if (delivery.ok) emailed += 1;
+      else failures.push(`email:${preference.user_id}:${delivery.reason}`);
     } catch {
       failures.push(preference.user_id);
     }
   }
 
-  return Response.json({
-    due: due.length,
-    scheduled,
-    emailed,
-    withoutChannel,
-    failed: failures.length,
-    failures: failures.slice(0, 5),
-  });
+  return Response.json({ due: due.length, scheduled, emailed, failed: failures.length, failures: failures.slice(0, 5) });
 }
 
 export const Route = createFileRoute("/api/public/cron/action-plan")({

@@ -58,3 +58,40 @@ export async function generateAndStoreActionPlan(
   if (error) throw new Error("Impossible d’enregistrer le plan d’action.");
   return plan;
 }
+
+export interface EmailDelivery {
+  ok: boolean;
+  reason: string;
+}
+
+/**
+ * Envoie la copie complète du plan d'action.
+ * - Avec une clé Resend (RESEND_API_KEY) : envoi indépendant via Resend, à l'adresse fournie.
+ * - Sans clé : notification Lovable au propriétaire du projet, à l'adresse de son compte.
+ */
+export async function sendActionPlanEmail(input: {
+  markdown: string;
+  planOn: string;
+  to: string | null;
+}): Promise<EmailDelivery> {
+  const resendKey = process.env.RESEND_API_KEY?.trim();
+  if (resendKey) {
+    if (!input.to) return { ok: false, reason: "destinataire_absent" };
+    const { sendEmail } = await import("@/lib/email.server");
+    const { markdownToHtml } = await import("@/lib/email");
+    return sendEmail({
+      to: input.to,
+      subject: `ETHAN — Ton plan d’action du ${input.planOn}`,
+      text: input.markdown,
+      html: markdownToHtml(input.markdown),
+    });
+  }
+
+  const { notifyOwner } = await import("@lovable.dev/email-js");
+  const result = await notifyOwner(
+    { subject: `ETHAN — Ton plan d’action du ${input.planOn}`, text: input.markdown },
+    { apiKey: process.env.LOVABLE_API_KEY, idempotencyKey: `action-plan-${input.planOn}` },
+  );
+  console.log("owner notification", JSON.stringify(result));
+  return result.sent ? { ok: true, reason: "envoye" } : { ok: false, reason: result.reason };
+}

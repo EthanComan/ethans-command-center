@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { BellRing, CalendarDays, CheckCircle2, Download, FileText, LoaderCircle } from "lucide-react";
 import { toast } from "sonner";
@@ -7,6 +7,7 @@ import { useAuthed } from "@/hooks/use-ethan-data";
 import {
   generateActionPlan,
   getActionPlanAutomation,
+  sendActionPlanNow,
   setActionPlanAutomation,
 } from "@/lib/action-plan.functions";
 import {
@@ -61,13 +62,12 @@ function PlanningPage() {
   const generate = useServerFn(generateActionPlan);
   const readAutomation = useServerFn(getActionPlanAutomation);
   const saveAutomation = useServerFn(setActionPlanAutomation);
+  const sendPlanNow = useServerFn(sendActionPlanNow);
   const [plan, setPlan] = useState<ActionPlan | null>(null);
   const [busy, setBusy] = useState(false);
   const [enabled, setEnabled] = useState(false);
   const [sendTime, setSendTime] = useState("06:30");
-  const [emailTo, setEmailTo] = useState("");
   const [message, setMessage] = useState("");
-  const lastSavedEmail = useRef("");
 
   useEffect(() => {
     if (authed !== true) return;
@@ -75,9 +75,6 @@ function PlanningPage() {
       .then((settings) => {
         setEnabled(settings.enabled);
         setSendTime(settings.send_time);
-        const saved = settings.email_to ?? "";
-        setEmailTo(saved);
-        lastSavedEmail.current = saved;
       })
       .catch(() => setMessage("Impossible de lire les réglages automatiques."));
   }, [authed, readAutomation]);
@@ -95,19 +92,16 @@ function PlanningPage() {
     }
   };
 
-  const saveEmail = async () => {
-    const next = emailTo.trim();
-    if (next.toLowerCase() === lastSavedEmail.current.toLowerCase()) return;
+  const sendNow = async () => {
     setBusy(true);
     setMessage("");
     try {
-      const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris";
-      await saveAutomation({ data: { enabled, sendTime, timezone, emailTo: next } });
-      lastSavedEmail.current = next;
-      setEmailTo(next);
-      setMessage(next ? `Adresse enregistrée : ${next}.` : "Adresse email retirée.");
+      const result = await sendPlanNow({ data: { planOn: todayLocal() } });
+      setMessage(result.ok
+        ? "Plan envoyé à l’adresse de ton compte ETHAN."
+        : `Envoi non confirmé : ${result.reason}.`);
     } catch {
-      setMessage("Impossible d’enregistrer l’adresse email.");
+      setMessage("Impossible d’envoyer le plan.");
     } finally {
       setBusy(false);
     }
@@ -125,7 +119,7 @@ function PlanningPage() {
         }
       }
       const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Paris";
-      await saveAutomation({ data: { enabled: nextEnabled, sendTime, timezone, emailTo } });
+      await saveAutomation({ data: { enabled: nextEnabled, sendTime, timezone } });
       setEnabled(nextEnabled);
       setMessage(nextEnabled
         ? `Plan automatique activé à ${sendTime}. La réception dépend de l’appareil autorisé et du service de notifications.`
@@ -195,29 +189,18 @@ function PlanningPage() {
           </div>
         </div>
         <p className="mt-3 text-xs text-muted-foreground">État : {enabled ? `automatique à ${sendTime}` : "manuel"} · Génération sans appel IA.</p>
-
-        <div className="mt-4 flex flex-wrap items-center gap-2">
-          <label htmlFor="plan-email" className="text-xs text-muted-foreground">
-            Copie complète par email
-          </label>
-          <input
-            id="plan-email"
-            type="email"
-            value={emailTo}
-            disabled={busy || authed !== true}
-            onChange={(event) => setEmailTo(event.target.value)}
-            onBlur={() => {
-              void saveEmail();
-            }}
-            placeholder="ton@email.com"
-            className="h-9 w-full max-w-xs rounded-md border border-border bg-background px-3 text-sm disabled:opacity-40"
-          />
-        </div>
         <p className="mt-2 text-xs text-muted-foreground">
-          {emailTo.trim()
-            ? `Adresse enregistrée : ${emailTo.trim()}. Elle part avec la notification, à la même heure.`
-            : "Aucune adresse enregistrée : seule la notification est envoyée."}
+          Copie complète par email : envoyée à l’adresse de ton compte ETHAN, à la même heure.
         </p>
+        <button
+          onClick={() => {
+            void sendNow();
+          }}
+          disabled={busy || authed !== true}
+          className="mt-3 rounded-md border border-border px-4 py-2 text-xs text-muted-foreground transition-colors hover:border-gold/40 hover:text-gold disabled:opacity-40"
+        >
+          M’envoyer le plan maintenant
+        </button>
         {!enabled && <Link to="/notifications" className="mt-3 inline-block text-xs text-gold hover:underline">Gérer les appareils autorisés</Link>}
       </section>
 
