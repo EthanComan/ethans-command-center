@@ -1,4 +1,5 @@
 import { HistoryError } from "@/components/history-error";
+import { DirectorStrategy } from "@/components/director-strategy";
 import { createFileRoute } from "@tanstack/react-router";
 import { useChat } from "@ai-sdk/react";
 import { type UIMessage } from "ai";
@@ -47,6 +48,7 @@ export const Route = createFileRoute("/_authenticated/ethan")({
 });
 
 const SUGGESTIONS = [
+  "À partir de mon plan personnel, construis ma stratégie complète vers 400 000 €/mois : famille, contenu, partenaires, VEFA, hôtels Monaco et Paris, apprentissage et plan à 7, 30 et 90 jours. Sépare les faits, les hypothèses et les actions proposées.",
   "Qu'est-ce que je dois faire maintenant ?",
   "Fais le point sur mes dossiers chauds.",
   "Où en sont mes commissions ce mois-ci ?",
@@ -157,6 +159,8 @@ function EthanChat() {
           Nouvelle conversation
         </Button>
       </header>
+
+      <DirectorStrategy />
 
       {pending.length > 0 && (
         <div className="border-b border-border bg-card/40 px-6 py-3">

@@ -1,5 +1,8 @@
 # Roadmap
 
+- [x] Ajouter un plan stratégique privé au Directeur : import texte, règles de confidentialité, lecture du plan et du dernier agenda uniquement pour le compte connecté.
+- [ ] Enregistrer le document et la stratégie d’Ethan dans son compte, puis tester une réponse Gemini complète et le rechargement : Lovable Cloud est en pause.
+
 - [x] Plan d'action : téléchargements document complet et calendrier 30 jours validés dans le navigateur ; trois horizons visibles ; 14 tests passent.
 - [ ] Réception du plan à 06 h 30 par notification : attend un appareil autorisé et une publication. Copie email : champ d'adresse enregistré et testé ; attend la clé Resend côté serveur.
 - [ ] Maintenir le Directeur commercial et le Builder sur Gemini direct, sans crédits IA Lovable ; disponibilité et coûts Google restent soumis au compte Google.
